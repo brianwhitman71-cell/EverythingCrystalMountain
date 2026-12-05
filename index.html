@@ -2124,7 +2124,7 @@
         el.innerHTML = `
             <div style="margin-top:0.9rem;border-top:1px solid rgba(43,29,20,0.07);padding-top:0.8rem">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem">
-                    <span style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;color:#5A4836">Season Snowfall</span>
+                    <span style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;color:#5A4836">Season Snowfall · Mid-Mountain</span>
                     ${pct !== null ? `<span style="font-size:0.7rem;font-weight:600;color:${pctColor}">${pct}% of normal</span>` : ''}
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:0.35rem">
@@ -2203,14 +2203,15 @@
                     ${months.map(m => `<text x="${m.x.toFixed(1)}" y="${H - 3}" fill="#5A4836" font-size="8">${m.l}</text>`).join('')}
                     <text x="${W - px}" y="${(pt + 7)}" fill="#5A4836" font-size="8" text-anchor="end">${Math.round(yMax)}"</text>
                 </svg>
-                <div style="display:flex;gap:0.9rem;font-size:0.58rem;color:#5A4836;margin-top:0.15rem">
-                    <span><span style="display:inline-block;width:14px;height:2px;background:#1F5A63;vertical-align:middle;margin-right:4px"></span>this season (resort total, shape from Open-Meteo)</span>
+                <div style="display:flex;flex-wrap:wrap;gap:0.2rem 0.9rem;font-size:0.58rem;color:#5A4836;margin-top:0.15rem">
+                    <span><span style="display:inline-block;width:14px;height:2px;background:#1F5A63;vertical-align:middle;margin-right:4px"></span>this season (resort mid-mountain total, curve shape from the summit model)</span>
                     <span><span style="display:inline-block;width:14px;border-top:2px dashed #5A4836;vertical-align:middle;margin-right:4px"></span>normal ${Math.round(normalIn)}"</span>
                 </div>`;
         } catch (e) { /* chart is a bonus */ }
     }
 
-    let _seasonSnowToDate = null;   // inches at the summit since SEASON_FIRST_SNOW (pre-season only)
+    let _seasonSnowToDate = null;   // inches since SEASON_FIRST_SNOW (pre-season only)
+    let _seasonSnowWhere = 'at the summit';   // where that number was taken: SNOTEL Morse Lake when it answers, else the summit model
     const _fmtMD = iso => { const d = new Date(iso + 'T12:00:00'); return `${d.toLocaleString('en-US',{month:'short'})} ${d.getDate()}`; };
 
     // Pre-season: the resort feed's SeasonTotalIn is last winter's number until they reset it on
@@ -2259,6 +2260,7 @@
     }
     function _renderPreseasonSnow(el, pre, sr) {
         _seasonSnowToDate = pre.inches;
+        _seasonSnowWhere = pre.measured ? 'at Morse Lake (5,400 ft)' : 'at the summit';
         el.innerHTML = `
             <div style="margin-top:0.4rem">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem">
@@ -2458,7 +2460,7 @@
             <div class="powder-alert">
                 <div class="powder-alert-badge">❄️</div>
                 <div>
-                    <div class="powder-alert-text">POWDER ALERT — ${next24Snow.toFixed(1)}" of snow in the next 24 hours!</div>
+                    <div class="powder-alert-text">POWDER ALERT — ${next24Snow.toFixed(1)}" of snow at the summit in the next 24 hours!</div>
                     <div class="powder-alert-sub">Set your alarm. Get there early. It's going to be epic.</div>
                 </div>
             </div>`;
@@ -2550,7 +2552,7 @@
             const score  = skiScore(tMax, sn, wind, prob, code, rollingDepth);
             const rating = skiRating(score);
             const snLine = sn >= 0.1
-                ? `<span style="color:#1F5A63">❄️ ${sn.toFixed(1)}" new snow</span>`
+                ? `<span style="color:#1F5A63">❄️ ${sn.toFixed(1)}" at summit</span>`
                 : `<span class="ski-snow-none">No new snow</span>`;
 
             const _pre = _seasonState() === 'preseason';
@@ -2622,7 +2624,7 @@
                             <div style="font-size:0.78rem;color:#2B1D14;font-weight:600">${daily.precipitation_probability_max[T]}%</div>
                         </div>
                         <div style="text-align:center;background:rgba(43,29,20,0.04);border-radius:0;padding:0.45rem 0.2rem">
-                            <div style="font-size:0.52rem;color:#5A4836;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.15rem">New Snow</div>
+                            <div style="font-size:0.52rem;color:#5A4836;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.15rem">Summit Snow Today</div>
                             <div style="font-size:0.78rem;font-weight:600;color:${todaySnow >= 0.1 ? '#1F5A63' : '#2B1D14'}">${todaySnow >= 0.1 ? todaySnow.toFixed(1) + '"' : 'None'}</div>
                         </div>
                     </div>
@@ -2683,8 +2685,8 @@
                         // plus the modeled next-24hr forecast, and says when the real depths come back.
                         const preHtml = `
                         <div class="snow-grid" style="margin-top:0.8rem">
-                            <div class="snow-stat"><div class="snow-val">${next24Snow >= 0.1 ? next24Snow.toFixed(1) + '"' : '0"'}</div><div class="snow-lbl">Next 24hr Fcst</div></div>
-                            <div class="snow-stat"><div class="snow-val">${week7Snow >= 0.1 ? week7Snow.toFixed(1) + '"' : '0"'}</div><div class="snow-lbl">Next 7 Days Fcst</div></div>
+                            <div class="snow-stat"><div class="snow-val">${next24Snow >= 0.1 ? next24Snow.toFixed(1) + '"' : '0"'}</div><div class="snow-lbl">Summit · Next 24hr Fcst</div></div>
+                            <div class="snow-stat"><div class="snow-val">${week7Snow >= 0.1 ? week7Snow.toFixed(1) + '"' : '0"'}</div><div class="snow-lbl">Summit · Next 7 Days Fcst</div></div>
                         </div>
                         <div style="font-size:0.62rem;color:#9A5B10;line-height:1.45;margin-top:0.7rem">⛷ Base depth and 24/48-hr totals return on opening day · ${_openingLabel(true)}. Until then the resort's snow feed is last spring's leftovers, so it is hidden here.</div>`;
                         const inSeasonHtml = `
@@ -2708,15 +2710,16 @@
                             <div class="snow-stat"><div class="snow-val">${new24sum > 0 ? new24sum.toFixed(1) + '"' : '—'}</div><div class="snow-lbl">24hr Summit</div></div>
                             <div class="snow-stat"><div class="snow-val">${new24base > 0 ? new24base.toFixed(1) + '"' : '—'}</div><div class="snow-lbl">24hr Base</div></div>
                             <div class="snow-stat"><div class="snow-val">${new48sum > 0 ? new48sum.toFixed(1) + '"' : '—'}</div><div class="snow-lbl">48hr Summit</div></div>
-                            <div class="snow-stat"><div class="snow-val">${stormIn > 0 ? stormIn + '"' : next24Snow >= 0.1 ? next24Snow.toFixed(1) + '"' : '—'}</div><div class="snow-lbl">${stormIn > 0 ? 'Storm Total' : 'Next 24hr Fcst'}</div></div>
-                        </div>`;
+                            <div class="snow-stat"><div class="snow-val">${stormIn > 0 ? stormIn + '"' : next24Snow >= 0.1 ? next24Snow.toFixed(1) + '"' : '—'}</div><div class="snow-lbl">${stormIn > 0 ? 'Storm Total (resort)' : 'Summit · Next 24hr Fcst'}</div></div>
+                        </div>
+                        <div style="font-size:0.58rem;color:#5A4836;line-height:1.45;margin-top:0.6rem">Depths and 24/48-hr totals are the resort's own measurements. Crystal's snow stations sit at 4,540 ft (base), 5,940 ft (Campbell Basin) and 6,230 ft (Green Valley). Forecast amounts are modeled for the summit, 6,872 ft.</div>`;
                         return (pre ? '' : inSeasonHtml) + `
                         <div id="season-snow-tracker">${_loadingHtml(pre ? 'Measuring this fall\'s snow…' : 'Season data…')}</div>` + (pre ? preHtml : '') + `
                         ${(() => {
                             const sparkDays = 11, sparkStart = 0;
                             const sparkData = [];
                             for (let i = sparkStart; i < sparkStart + sparkDays && i < daily.snowfall_sum.length; i++) {
-                                const d = new Date(daily.time[i]);
+                                const d = new Date(daily.time[i] + 'T12:00:00');   // noon, so the label is not pulled back a day west of UTC
                                 const snow = daily.snowfall_sum[i] || 0;
                                 const dayLabel = i === T ? 'Today' : ['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()];
                                 sparkData.push({ snow, isPast: i < T, isToday: i === T, isFcst: i > T, dayLabel, dayNum: `${d.getMonth()+1}/${d.getDate()}` });
@@ -2739,8 +2742,8 @@
                             const totalSnow7d = sparkData.filter(d => d.isPast || d.isToday).reduce((a,b) => a + b.snow, 0);
                             return `<div style="margin-top:0.9rem;border-top:1px solid rgba(43,29,20,0.07);padding-top:0.8rem">
                                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem">
-                                    <span style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.06em;color:#5A4836">7-Day Snowfall</span>
-                                    <span style="font-size:0.62rem;color:#1F5A63">${totalSnow7d >= 0.1 ? totalSnow7d.toFixed(1)+'" past 7 days' : 'No snow past 7 days'}</span>
+                                    <span style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.06em;color:#5A4836">7-Day Snowfall · Summit</span>
+                                    <span style="font-size:0.62rem;color:#1F5A63;text-align:right">${totalSnow7d >= 0.1 ? totalSnow7d.toFixed(1)+'" past 7 days, modeled' : 'No snow past 7 days, modeled'}</span>
                                 </div>
                                 <svg width="100%" viewBox="0 0 ${totalW} ${chartH+16}" style="overflow:visible;display:block">
                                     <line x1="${divX}" y1="0" x2="${divX}" y2="${chartH}" stroke="rgba(43,29,20,0.12)" stroke-width="0.5" stroke-dasharray="2,2"/>
@@ -2759,6 +2762,7 @@
         document.getElementById('daily-outlook').innerHTML = `
             <div class="container" style="padding-top:0">
                 <div class="section-header">⏱ Hourly Forecast — Next 24 Hours</div>
+                <div style="padding:0 0.25rem 0.6rem;font-size:0.72rem;color:#5A4836;line-height:1.5">❄️ Every snow amount in the forecast below is for the <strong>summit</strong> (6,872 ft). The base (4,400 ft) typically gets less, and can get rain while the summit gets snow.</div>
                 <div class="hourly-wrap">
                     <div class="hourly-row">${hourlyHtml}</div>
                 </div>
@@ -2774,6 +2778,7 @@
                 </div>
                 <div class="ski-summary">${skiSummaryHtml}</div>
                 <div class="section-header" style="margin-top:1rem">📅 ${Math.min(dailyCount, 10)}-Day Outlook</div>
+                <div style="padding:0 0.25rem 0.6rem;font-size:0.72rem;color:#5A4836;line-height:1.5">❄️ Snow amounts are for the summit (6,872 ft).</div>
                 <div class="daily-grid${_outlookExpanded() ? ' expanded' : ''}" id="daily-grid">${dailyHtml}</div>
                 ${dailyCount > 10 ? `<button class="outlook-toggle" id="outlook-toggle" onclick="toggleOutlook()">${_outlookExpanded() ? 'Hide' : 'Show'} days 11–${dailyCount} ${_outlookExpanded() ? '▴' : '▾'}</button>` : ''}
             </div>`;
@@ -7386,7 +7391,7 @@
             // if we already have it this session; otherwise fetch fresh.
             let sb = _sbLive;
             if (!sb) {
-                const res = await fetch('https://mtnpowder.com/feed/v3.json?bearer_token=J3UPpMHLH8kcnMvn2GrdCqhQZNBqOplx8lN-6goKyqE');
+                const res = await fetch('https://mtnpowder.com/feed/v3.json?bearer_token=J3UPpMHLH8kcnMvn2GrdCqhQZNBqOplx8lN-6goKyqE&resortId%5B%5D=80');
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 sb = (data.Resorts || []).find(r => /crystal\s*mountain/i.test(r.Name || '')) || null;
@@ -7418,10 +7423,11 @@
                     <div class="snow-stat"><div class="snow-val">${sr.TotalOpenTrails ?? '—'}<span style="font-size:0.8rem;color:#5A4836">/${sr.TotalTrails ?? '—'}</span></div><div class="snow-lbl">Trails open</div></div>
                     ${_seasonState(sb) === 'preseason' ? '' : `
                     <div class="snow-stat"><div class="snow-val">${(sr.SummitArea?.Last24HoursIn && sr.SummitArea.Last24HoursIn !== '--') ? sr.SummitArea.Last24HoursIn + '"' : '—'}</div><div class="snow-lbl">24hr summit</div></div>
-                    <div class="snow-stat"><div class="snow-val">${(sr.SnowBaseRangeIn && sr.SnowBaseRangeIn !== '--') ? sr.SnowBaseRangeIn + '"' : '—'}</div><div class="snow-lbl">Base depth</div></div>`}
+                    <div class="snow-stat"><div class="snow-val">${(sr.BaseArea?.BaseIn && sr.BaseArea.BaseIn !== '--') ? sr.BaseArea.BaseIn + '"' : '—'}</div><div class="snow-lbl">Depth at base</div></div>
+                    <div class="snow-stat"><div class="snow-val">${(sr.SummitArea?.BaseIn && sr.SummitArea.BaseIn !== '--') ? sr.SummitArea.BaseIn + '"' : '—'}</div><div class="snow-lbl">Depth at summit</div></div>`}
                     ${_seasonState(sb) === 'preseason'
-                        ? `<div class="snow-stat" title="Measured from this fall's first snowfall (${_fmtMD(SEASON_FIRST_SNOW)}); the resort's base depth and 24/48-hr totals return on opening day"><div class="snow-val">${_seasonSnowToDate != null ? Math.round(_seasonSnowToDate) + '"' : '—'}</div><div class="snow-lbl">Snow this fall</div></div>`
-                        : `<div class="snow-stat"><div class="snow-val">${(sr.SeasonTotalIn && sr.SeasonTotalIn !== '--') ? sr.SeasonTotalIn + '"' : '—'}</div><div class="snow-lbl">Season Total</div></div>`}
+                        ? `<div class="snow-stat" title="Measured from this fall's first snowfall (${_fmtMD(SEASON_FIRST_SNOW)}); the resort's base depth and 24/48-hr totals return on opening day"><div class="snow-val">${_seasonSnowToDate != null ? Math.round(_seasonSnowToDate) + '"' : '—'}</div><div class="snow-lbl">Snow this fall ${_seasonSnowWhere}</div></div>`
+                        : `<div class="snow-stat"><div class="snow-val">${(sr.SeasonTotalIn && sr.SeasonTotalIn !== '--') ? sr.SeasonTotalIn + '"' : '—'}</div><div class="snow-lbl">Season total, mid-mtn</div></div>`}
                 </div>`;
             container.innerHTML = `
                 <div class="card" style="margin-top:1rem;max-width:760px">
@@ -7504,12 +7510,14 @@
             if (_st === 'preseason') {
                 items.push({ label: '⛷ Pre-Season', val: _openingLabel(), cls: 'ticker-hold' });
                 items.push({ label: '🚡 Lifts', val: `0 of ${total} · not yet open for the season` });
-                if (_seasonSnowToDate != null) items.push({ label: '📊 Snow Since ' + _fmtMD(SEASON_FIRST_SNOW), val: `${Math.round(_seasonSnowToDate)}" at the summit` });
+                if (_seasonSnowToDate != null) items.push({ label: '📊 Snow Since ' + _fmtMD(SEASON_FIRST_SNOW), val: `${Math.round(_seasonSnowToDate)}" ${_seasonSnowWhere}` });
             } else {
                 items.push({ label: '🚡 Lifts', val: `${open} of ${total} open`, cls: open > 0 ? 'ticker-open' : '' });
                 items.push({ label: '🎿 Trails', val: `${trails} open · ${groomed} groomed` });
-                if (base && base !== '--') items.push({ label: '❄️ Base Depth', val: `${base}"` });
-                if (season && season !== '--') items.push({ label: '📊 Season Total', val: `${season}"` });
+                const _dB = sr.BaseArea?.BaseIn, _dS = sr.SummitArea?.BaseIn, _ok = v => v && v !== '--';
+                if (_ok(_dB) && _ok(_dS)) items.push({ label: '❄️ Snow Depth', val: `${_dB}" base · ${_dS}" summit` });
+                else if (base && base !== '--') items.push({ label: '❄️ Snow Depth', val: `${base}" lowest to highest station` });
+                if (season && season !== '--') items.push({ label: '📊 Season Total', val: `${season}" mid-mountain` });
             }
 
             if (_wsdotPasses) {
@@ -7647,7 +7655,9 @@
         let sb = null;
         let errMsg = '';
         try {
-            const res = await fetch('https://mtnpowder.com/feed/v3.json?bearer_token=J3UPpMHLH8kcnMvn2GrdCqhQZNBqOplx8lN-6goKyqE');
+            // resortId[]=80 is required: the all-resorts feed (4 MB) comes back with no CORS header and the
+            // browser blocks it (found 2026-12-05); the Crystal-only feed (~83 KB, same shape) is CORS-open.
+            const res = await fetch('https://mtnpowder.com/feed/v3.json?bearer_token=J3UPpMHLH8kcnMvn2GrdCqhQZNBqOplx8lN-6goKyqE&resortId%5B%5D=80');
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             // Crystal Mountain WA — match any Resorts entry whose name includes "Crystal Mountain"
