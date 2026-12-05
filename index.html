@@ -2110,26 +2110,30 @@
         }
     }
 
-    function _renderSeasonSnow(seasonIn, normalIn, source) {
+    function _renderSeasonSnow(seasonIn, normalIn, source, pctOverride) {
         const el = document.getElementById('season-snow-tracker');
         if (!el || seasonIn == null) return;
-        const pct = normalIn > 0 ? Math.round(seasonIn / normalIn * 100) : null;
+        // Percent of normal FOR THIS DATE, from the same month-by-month curve the chart below draws.
+        // (It used to divide by the full-season average, so early December read "8% of normal".)
+        const normNow = normalIn * _normalFrac(_seasonDates().today);
+        const pct = pctOverride != null ? pctOverride : (normNow >= 1 ? Math.round(seasonIn / normNow * 100) : null);
+        const share = normalIn > 0 ? Math.round(seasonIn / normalIn * 100) : 0;   // bar = progress toward a full average season
         const pctColor = pct === null ? '#1F5A63'
             : pct >= 110 ? '#556B2F'
             : pct >= 90  ? '#1F5A63'
             : pct >= 70  ? '#9A5B10'
             : '#C7461C';
-        const barW = Math.min(100, pct ?? 0);
-        const overflowW = pct > 100 ? Math.min(20, pct - 100) : 0;
+        const barW = Math.min(100, share);
+        const overflowW = share > 100 ? Math.min(20, share - 100) : 0;
         el.innerHTML = `
             <div style="margin-top:0.9rem;border-top:1px solid rgba(43,29,20,0.07);padding-top:0.8rem">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem">
+                <div style="display:flex;flex-wrap:wrap;gap:0.1rem 0.6rem;justify-content:space-between;align-items:center;margin-bottom:0.45rem">
                     <span style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;color:#5A4836">Season Snowfall · Mid-Mountain</span>
-                    ${pct !== null ? `<span style="font-size:0.7rem;font-weight:600;color:${pctColor}">${pct}% of normal</span>` : ''}
+                    ${pct !== null ? `<span style="font-size:0.7rem;font-weight:600;color:${pctColor}">${pct}% of normal to date</span>` : ''}
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:0.35rem">
                     <span style="font-size:1.35rem;font-weight:700;color:#2B1D14;line-height:1">${Math.round(seasonIn)}"</span>
-                    <span style="font-size:0.68rem;color:#5A4836">Avg ${normalIn}"</span>
+                    <span style="font-size:0.68rem;color:#5A4836">Full-season avg ${normalIn}"</span>
                 </div>
                 <div style="position:relative;height:7px;background:rgba(43,29,20,0.07);border-radius:0;overflow:hidden;margin-bottom:0.3rem">
                     <div style="position:absolute;left:0;top:0;height:100%;width:${barW}%;background:${pctColor};opacity:0.75;border-radius:0;transition:width 0.6s ease"></div>
@@ -2316,8 +2320,7 @@
             if (!isNaN(actualSwe) && !isNaN(medianSwe) && medianSwe > 0) {
                 // Use SNOTEL SWE ratio applied to Crystal Mtn's own season total
                 const snotelPct = Math.round(actualSwe / medianSwe * 100);
-                const impliedNormal = Math.round(seasonIn / (snotelPct / 100));
-                _renderSeasonSnow(seasonIn, impliedNormal, 'Crystal Mtn total · % vs. NRCS SNOTEL #642 (Morse Lake) median');
+                _renderSeasonSnow(seasonIn, HIST_NORMAL, 'Crystal Mtn total · % vs. NRCS SNOTEL #642 (Morse Lake) median', snotelPct);
             }
         } catch(e) {
             // SNOTEL unavailable — hardcoded average already shown
@@ -2671,8 +2674,8 @@
                         const sr = _sbLive && _sbLive.SnowReport;
                         const baseIn    = sr ? parseInt(sr.BaseArea?.BaseIn)    || 0 : Math.round(snowDepthIn * 0.4);
                         const summitIn  = sr ? parseInt(sr.SummitArea?.BaseIn)  || 0 : Math.round(snowDepthIn);
-                        const new24base = sr ? parseFloat(sr.BaseArea?.Last24HoursIn)   || 0 : todaySnow;
-                        const new24sum  = sr ? parseFloat(sr.SummitArea?.Last24HoursIn) || 0 : todaySnow;
+                        const new24base = sr ? parseFloat(sr.BaseArea?.Last24HoursIn)   || 0 : 0;
+                        const new24sum  = sr ? parseFloat(sr.SummitArea?.Last24HoursIn) || 0 : 0;   // no feed = no number; the model's figure is not a measurement
                         const new48sum  = sr ? parseFloat(sr.SummitArea?.Last48HoursIn) || 0 : 0;
                         const stormIn   = sr ? parseFloat(sr.StormTotalIn) || 0 : 0;
                         const surface   = sr ? sr.BaseConditions || '' : '';
@@ -2692,7 +2695,7 @@
                         const inSeasonHtml = `
                         <div style="margin-bottom:0.9rem">
                             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:0.35rem">
-                                <span style="font-size:2rem;font-weight:700;color:#2B1D14;line-height:1">${baseIn}"</span>
+                                <span style="font-size:2rem;font-weight:700;color:#2B1D14;line-height:1">${sr ? baseIn + '"' : '—'}</span>
                                 <span style="font-size:0.62rem;color:#1F5A63">base — summit</span>
                                 <span style="font-size:2rem;font-weight:700;color:#2B1D14;line-height:1">${summitIn}"</span>
                             </div>
@@ -2712,7 +2715,7 @@
                             <div class="snow-stat"><div class="snow-val">${new48sum > 0 ? new48sum.toFixed(1) + '"' : '—'}</div><div class="snow-lbl">48hr Summit</div></div>
                             <div class="snow-stat"><div class="snow-val">${stormIn > 0 ? stormIn + '"' : next24Snow >= 0.1 ? next24Snow.toFixed(1) + '"' : '—'}</div><div class="snow-lbl">${stormIn > 0 ? 'Storm Total (resort)' : 'Summit · Next 24hr Fcst'}</div></div>
                         </div>
-                        <div style="font-size:0.58rem;color:#5A4836;line-height:1.45;margin-top:0.6rem">Depths and 24/48-hr totals are the resort's own measurements. Crystal's snow stations sit at 4,540 ft (base), 5,940 ft (Campbell Basin) and 6,230 ft (Green Valley). Forecast amounts are modeled for the summit, 6,872 ft.</div>`;
+                        <div style="font-size:0.58rem;color:#5A4836;line-height:1.45;margin-top:0.6rem">${sr ? `Depths and 24/48-hr totals are the resort's own measurements. Crystal's snow stations sit at 4,540 ft (base), 5,940 ft (Campbell Basin) and 6,230 ft (Green Valley). Forecast amounts are modeled for the summit, 6,872 ft.` : `<span style="color:#9A5B10">The resort's snow feed is not answering right now. The summit depth shown is a model estimate for 6,872 ft, not a resort measurement.</span>`}</div>`;
                         return (pre ? '' : inSeasonHtml) + `
                         <div id="season-snow-tracker">${_loadingHtml(pre ? 'Measuring this fall\'s snow…' : 'Season data…')}</div>` + (pre ? preHtml : '') + `
                         ${(() => {
@@ -7652,6 +7655,8 @@
     async function fetchAndRenderLiftTrailsAndTicker() {
         const container = document.getElementById('lift-trail-status');
         container.innerHTML = _loadingHtml('Loading lift &amp; trail status…');
+        const _snowStamp = x => x && x.SnowReport ? [x.SnowReport.LastUpdate, x.SnowReport.TotalOpenLifts, x.OperatingStatus].join('|') : '';
+        const _stampBefore = _snowStamp(_sbLive);
         let sb = null;
         let errMsg = '';
         try {
@@ -7675,6 +7680,9 @@
         _renderNwac();
         buildTicker(sb);
         if (foodRendered) renderFood();
+        // The weather card usually paints before this feed answers. Repaint it when the resort's snow
+        // report first arrives or changes, or it keeps showing the no-feed fallback until the next refresh.
+        if (_latestWeather && _snowStamp(_sbLive) !== _stampBefore) render(_latestWeather);
         fetchSeasonSnow();
     }
 
