@@ -79,7 +79,8 @@ async function wsdotPasses(env) {
   return withCors(res);
 }
 
-const PAGE_ROUTES = /^\/(report|food|mrveats|eateries|markets|btv|breweries|cannabis|lodging|maple|webcams|winter|events|rainier)\/?$/;
+const CRYSTAL_CAMS_URL = 'https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams/webcams';
+const PAGE_ROUTES = /^\/(report|food|mrveats|eateries|markets|btv|breweries|cannabis|lodging|maple|winter|events|rainier)\/?$/;
 
 // ── Search engines (2026-12-08) ───────────────────────────────────────────────
 // Every page is the same HTML document, so without this Google saw 15 copies of the home page, each with a
@@ -101,13 +102,12 @@ const PAGE_META = {
   cannabis:    { t: 'Local Dispensaries', d: 'Licensed cannabis dispensaries nearest to Crystal Mountain WA, and the local rules that apply.' },
   lodging:     { t: 'Local Lodging', d: 'Where to stay for Crystal Mountain WA: slopeside hotels, Greenwater cabins and Enumclaw lodging.' },
   maple:       { t: 'Local PNW Goods', d: 'Local Pacific Northwest goods to bring home from a Crystal Mountain WA trip.' },
-  webcams:     { t: 'Mountain Webcams', d: 'Crystal Mountain WA webcams: live summit panorama, snow stake, base cams and WSDOT road cameras on the way up.' },
   events:      { t: 'Upcoming Events', d: 'Upcoming events at Crystal Mountain Resort WA and in Enumclaw this season.' },
 };
 
 function sitemap() {
   const today = new Date().toISOString().slice(0, 10);
-  const urls = Object.keys(PAGE_META).map(k => `  <url><loc>${ORIGIN}/${k}</loc><lastmod>${today}</lastmod><changefreq>${k === '' || k === 'report' || k === 'webcams' ? 'hourly' : 'weekly'}</changefreq></url>`).join('\n');
+  const urls = Object.keys(PAGE_META).map(k => `  <url><loc>${ORIGIN}/${k}</loc><lastmod>${today}</lastmod><changefreq>${k === '' || k === 'report' ? 'hourly' : 'weekly'}</changefreq></url>`).join('\n');
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
     { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }
@@ -149,7 +149,9 @@ export default {
     }
     if (url.pathname === '/sitemap.xml') return sitemap();
     if (url.pathname === '/robots.txt') return robots();
-    // Page routes (/webcams, /btv, ...) are the single-page app's own views: serve the home document with a
+    // Brian 12/13: Webcams is the resort's own page now. 302, not 301, so browsers don't cache it forever.
+    if (/^\/webcams\/?$/.test(url.pathname)) return Response.redirect(CRYSTAL_CAMS_URL, 302);
+    // Page routes (/food, /btv, ...) are the single-page app's own views: serve the home document with a
     // 200 and let the client pick the view from the path. Anything else unknown still gets the 404 page.
     const route = PAGE_ROUTES.exec(url.pathname);
     if (route) return withPageMeta(await env.ASSETS.fetch(new Request(new URL('/', url).toString(), request)), route[1]);

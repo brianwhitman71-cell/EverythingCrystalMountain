@@ -1596,8 +1596,8 @@
         <a class="nav-item" id="nav-maple" href="/maple" onclick="navigateTo('maple');return false">
             <span class="nav-item-icon">🍒</span> Local PNW Goods
         </a>
-        <a class="nav-item" id="nav-webcams" href="/webcams" onclick="navigateTo('webcams');return false">
-            <span class="nav-item-icon">🎥</span> Mountain Webcams
+        <a class="nav-item" id="nav-webcams" href="https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams/webcams" target="_blank" rel="noopener" onclick="closeMenu()">
+            <span class="nav-item-icon">🎥</span> Mountain Webcams ↗
         </a>
         <a class="nav-item" id="nav-events" href="/events" onclick="navigateTo('events');return false">
             <span class="nav-item-icon">📅</span> Upcoming Events
@@ -1625,7 +1625,7 @@
     <button class="tab-btn" id="tab-breweries" onclick="navigateTo('breweries')">
         <span class="tab-icon">🍺</span>Breweries
     </button>
-    <button class="tab-btn" id="tab-webcams" onclick="navigateTo('webcams')">
+    <button class="tab-btn" id="tab-webcams" onclick="window.open(CRYSTAL_CAMS_URL,'_blank','noopener')">
         <span class="tab-icon">🎥</span>Webcams
     </button>
     <button class="tab-btn" id="tab-events" onclick="navigateTo('events')">
@@ -1709,15 +1709,6 @@
             <span class="page-title">📅 Upcoming Events</span>
         </div>
         <div id="events"></div>
-    </div>
-
-    <!-- Webcams view -->
-    <div id="view-webcams" class="view">
-        <div class="page-header">
-            <button class="page-back-btn" onclick="navigateTo('home')">← Back</button>
-            <span class="page-title">🎥 Mountain Webcams</span>
-        </div>
-        <div id="webcams"></div>
     </div>
 
     <!-- Lodging view -->
@@ -3311,117 +3302,9 @@
     // ─────────────────────────────────────────────────────────────────────
 
     // ── Webcams ────────────────────────────────────────────────────────────
-    // Crystal Mountain WA publishes webcams directly on crystalmountainresort.com;
-    // each cam links out to the resort's official webcam page.
+    // Brian 12/13: the Webcams menu item and tab go straight to the resort's own webcam page. Our page used to
+    // list each cam, but Crystal's page has no per-cam links, so every card opened the same view.
     const CRYSTAL_CAMS_URL = 'https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams/webcams';
-    const ROUNDSHOT = (slug) => `https://crystalmountainresort.roundshot.com/${slug}/`;
-    // Thumbs: OpenSnow mirrors Crystal's static cams (public image URLs, refreshed every few
-    // minutes). The summit Roundshot exposes a CORS-open structure.json with the latest capture.
-    // Any thumb that fails falls back to a Commons photo so the card never goes blank.
-    const CAM_FALLBACK = 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Top_of_the_gondola_at_Crystal_Mountain_%287_March_2025%29.jpg/1280px-Top_of_the_gondola_at_Crystal_Mountain_%287_March_2025%29.jpg';
-    const WEBCAMS = [
-        { name: 'Crystal 360 Cam — Summit (Roundshot)', elev: "6,872'", tag: '360° Summit', tagCls: 'tag-summit',
-          link: ROUNDSHOT('summit'), roundshot: true,
-          img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Mount_Rainier_from_the_traverse_east_of_Crystal_Mountain_summit_house_%287_March_2025%29.jpg/1280px-Mount_Rainier_from_the_traverse_east_of_Crystal_Mountain_summit_house_%287_March_2025%29.jpg' },
-        { name: 'Top of Chair 6 (High Campbell)',     elev: "7,002'", tag: 'Summit',     tagCls: 'tag-summit',
-          link: CRYSTAL_CAMS_URL,
-          img: 'https://webcams.opensnow.com/current/822.jpg' },
-        { name: 'Chair 6 Base — Campbell Basin',      elev: "6,250'", tag: 'Upper Mtn',  tagCls: 'tag-upper',
-          link: CRYSTAL_CAMS_URL,
-          img: 'https://webcams.opensnow.com/current/3416.jpg' },
-        { name: 'Northway Lift Cam',                  elev: "6,776'", tag: 'Upper Mtn',  tagCls: 'tag-upper',
-          link: CRYSTAL_CAMS_URL, ref: true,
-          img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Looking_up_the_Northway_lift_on_Crystal_Mountain_%287_March_2025%29.jpg/1280px-Looking_up_the_Northway_lift_on_Crystal_Mountain_%287_March_2025%29.jpg' },
-        { name: 'Mid-Mountain Snow Stake',            elev: "5,400'", tag: 'Snow Stake', tagCls: 'tag-upper',
-          link: CRYSTAL_CAMS_URL,
-          img: 'https://webcams.opensnow.com/current/2003.jpg' },
-        { name: 'Midway Cam — Top of Chinook Express', elev: "5,200'", tag: 'Lift Cam',   tagCls: 'tag-lift',
-          link: CRYSTAL_CAMS_URL, ref: true,   // OpenSnow's mirror of this cam has shown a "not happy" placeholder for months
-          img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Campbell_Basin_ski_run_at_Crystal_Mountain_%287_March_2025%29.jpg/1280px-Campbell_Basin_ski_run_at_Crystal_Mountain_%287_March_2025%29.jpg' },
-        { name: 'Gold Hills (Looking West)',          elev: "5,044'", tag: 'Lift Cam',   tagCls: 'tag-lift',
-          link: CRYSTAL_CAMS_URL, ref: true,
-          img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Doppelmayr_Detachable_Chairlift_Crystal_Mountain%2C_Washington.jpg/1280px-Doppelmayr_Detachable_Chairlift_Crystal_Mountain%2C_Washington.jpg' },
-    ];
-
-    function loadCam(el) {
-        const url = el.dataset.link || CRYSTAL_CAMS_URL;
-        window.open(url, '_blank', 'noopener');
-    }
-
-    // Swap the summit card's placeholder for the latest Roundshot capture (CORS-open JSON).
-    async function _loadRoundshotThumb() {
-        try {
-            const r = await fetch('https://crystalmountainresort.roundshot.com/summit/structure.json');
-            if (!r.ok) return;
-            const j = await r.json();
-            const imgs = (j.images || []).filter(i => i.status === 'finished' && i.structure);
-            if (!imgs.length) return;
-            const latest = imgs.reduce((a, b) => (b.datetime || 0) > (a.datetime || 0) ? b : a);
-            const s = latest.structure;
-            const url = (s.centerprev || s.thumbnail || s.oneeighth || {}).url_full;
-            if (!url) return;
-            const ts = document.getElementById('cam-roundshot-ts');
-            const when = latest.datetime ? _roundshotTime(latest.datetime) : '';
-            const ageH = latest.datetime ? _roundshotAgeSec(latest.datetime) / 3600 : 99;
-            // Preload and reject dark frames (the cam shoots ~7 AM to ~6 PM; the last frame of the day is dusk).
-            const img = new Image(); img.crossOrigin = 'anonymous';
-            img.onload = () => {
-                let luma = 255;
-                try {
-                    const c = document.createElement('canvas'); c.width = 32; c.height = 24;
-                    const g = c.getContext('2d'); g.drawImage(img, 0, 0, 32, 24);
-                    const d = g.getImageData(0, 0, 32, 24).data; let sum = 0;
-                    for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                    luma = sum / (d.length / 4);
-                } catch (e) {}
-                if (luma < 45) { if (ts) { ts.textContent = `◌ Cam asleep · last frame ${when}`; ts.className = 'webcam-ref asleep'; } return; }
-                const el = document.getElementById('cam-roundshot-img');
-                if (el) { el.src = url; el.alt = 'Crystal Mountain summit 360 cam'; }
-                if (ts) { ts.textContent = (ageH <= 3 ? '● Live · ' : '● Last frame · ') + when; ts.className = 'webcam-ref live'; }
-            };
-            img.onerror = () => { if (ts) { ts.textContent = 'Reference photo · cam offline'; ts.className = 'webcam-ref'; } };
-            img.src = url;
-        } catch (e) { const ts = document.getElementById('cam-roundshot-ts'); if (ts) { ts.textContent = 'Reference photo · cam offline'; ts.className = 'webcam-ref'; } }
-    }
-
-    function renderWebcams() {
-        let html = WEBCAMS.map(c => `
-            <div class="webcam-card">
-                <div class="webcam-thumb" data-link="${c.link}" onclick="loadCam(this)">
-                    <img ${c.roundshot ? 'id="cam-roundshot-img"' : ''} src="${c.img}" alt="${c.name} webcam" loading="lazy"
-                         onerror="if(this.src!=='${CAM_FALLBACK}'){this.src='${CAM_FALLBACK}'}">
-                    <div class="webcam-play">
-                        <div class="play-btn">▶</div>
-                        <div class="play-label">${c.roundshot ? 'Open the live 360° panorama' : 'Open on crystalmountainresort.com'}</div>
-                    </div>
-                </div>
-                <div class="webcam-info">
-                    <div class="webcam-name">${c.name}</div>
-                    <div class="webcam-meta">
-                        <span class="webcam-elev">📍 ${c.elev}</span>
-                        <span class="webcam-tag ${c.tagCls}">${c.tag}</span>
-                        ${c.roundshot ? '<span id="cam-roundshot-ts" class="webcam-ref">checking…</span>' : c.ref ? '<span class="webcam-ref">Reference photo · not live</span>' : '<span class="webcam-ref live">● Live still</span>'}
-                    </div>
-                </div>
-            </div>`).join('');
-
-        document.getElementById('webcams').innerHTML = `
-            <div class="section-header">🎥 Mountain Webcams — Crystal Mountain WA</div>
-            <div style="padding:0 0.25rem 0.75rem;font-size:0.78rem;color:#1F5A63;line-height:1.5">
-                Seven resort cams from the base to the Summit House at the top of the Mt. Rainier Gondola (6,872 ft).
-                Cards tagged <span style="color:#556B2F">● Live still</span> refresh on load; cards tagged <span style="color:#5A4836">Reference photo</span>
-                are last-season photos because the public mirror of that cam is down — tap any card for the live stream on the official page.
-                The snow stake is cleared daily before 4 PM.
-            </div>
-            <div class="webcam-grid">${html}</div>
-            <div style="padding:0.75rem 0.25rem 0;text-align:center">
-                <a href="${CRYSTAL_CAMS_URL}" target="_blank" rel="noopener" style="color:#1F5A63;font-size:0.85rem">
-                    View all live cams on crystalmountainresort.com ↗
-                </a>
-            </div>`;
-        document.getElementById('webcams').insertAdjacentHTML('beforeend', _roadCamsHtml());
-        _loadRoundshotThumb();
-    }
 
     // WSDOT highway cameras on the drive in. WSDOT has no cameras on SR-410 east of Enumclaw (checked against
     // the full 1,631-camera list on 2026-10-31: the last one is MP 24.9), so these show the approach, not the pass.
@@ -3448,8 +3331,7 @@
             <div class="section-header" style="margin-top:1.5rem">🛣 Road Cams on the Way In — WSDOT</div>
             <div style="padding:0 0.25rem 0.75rem;font-size:0.78rem;color:var(--teal);line-height:1.5">
                 WSDOT has no cameras on SR-410 east of Enumclaw, so these show the approach, not the pass. Stills refresh every few
-                minutes; tap one for the full-size image. Pass and traction status is on the
-                <a href="/btv" onclick="navigateTo('btv');return false" style="color:var(--teal);font-weight:600">Getting Here</a> page.
+                minutes; tap one for the full-size image. Pass and traction status is above.
             </div>
             <div class="webcam-grid">${cards}</div>`;
     }
@@ -4326,6 +4208,7 @@
 
         document.getElementById('btv-content').innerHTML = `
             <div id="btv-roads"></div>
+            ${_roadCamsHtml()}
             <div id="btv-parking"></div>
             <div class="section-header">✈️ Seattle-Tacoma Airport (SEA) — Drive Info</div>
             <div class="btv-intro">
@@ -6767,7 +6650,6 @@
 
     // ── Navigation ─────────────────────────────────────────────────────────
     let eventsRendered      = false;
-    let webcamsRendered     = false;
     let breweriesRendered   = false;
     let btvRendered         = false;
     let foodRendered        = false;
@@ -7303,10 +7185,6 @@
             fetchLiveEvents();        // then fetch + merge live events
             eventsRendered = true;
         }
-        if (page === 'webcams' && !webcamsRendered) {
-            renderWebcams();
-            webcamsRendered = true;
-        }
         if (page === 'breweries') {
             renderBreweries();
             breweriesRendered = true;
@@ -7354,7 +7232,7 @@
     }
 
     // ── Real URLs for every page (2026-10-31) ──────────────────────────────
-    // /webcams, /btv, ... are served by worker.js as the home document; the client picks the view from the
+    // /food, /btv, ... are served by worker.js as the home document; the client picks the view from the
     // path. Back/forward work through popstate, and a texted link lands on the right page.
     function _pageFromPath() {
         const seg = location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
